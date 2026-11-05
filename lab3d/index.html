@@ -73,6 +73,59 @@
     canvas {
       display: block;
     }
+    #panel {
+      max-height: 55vh;
+      overflow: auto;
+    }
+    #panel .hd {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2px;
+    }
+    #panel .knobs {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 12px;
+      margin: 8px 0;
+    }
+    #panel .knobs label {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      font-size: 12px;
+      color: #9ab;
+    }
+    #panel .knobs label:has(input[type="checkbox"]) {
+      flex-direction: row;
+      align-items: center;
+      gap: 6px;
+    }
+    #panel output {
+      font-size: 11px;
+      color: #dfe6f3;
+    }
+    #panel button {
+      background: #1a2233;
+      color: #dfe6f3;
+      border: 1px solid #334;
+      border-radius: 6px;
+      padding: 3px 10px;
+      cursor: pointer;
+    }
+    #info {
+      font-size: 12px;
+      line-height: 1.5;
+      word-break: break-word;
+    }
+    #nav .spin {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 6px 10px;
+      background: #1a2233;
+      border-radius: 8px;
+    }
     </style>
   </head>
   <body>
