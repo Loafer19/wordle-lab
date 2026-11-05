@@ -38,5 +38,6 @@ export default defineConfig({
     })
   ],
   worker: { format: 'es' },
+  build: { rollupOptions: { input: { main: 'index.html', lab3d: 'lab3d/index.html' } } },
   define: { __APP_VERSION__: JSON.stringify(pkg.version), __BUILD_DATE__: JSON.stringify(new Date().toISOString()), __COMMIT__: JSON.stringify(commit()) }
 })

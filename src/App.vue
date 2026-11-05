@@ -23,7 +23,8 @@ import {
   Trophy,
   Users,
   Telescope,
-  Boxes
+  Boxes,
+  Box
 } from 'lucide-vue-next'
 import { ready } from './lib/words'
 import { isDark, toggleDark } from './lib/theme'
@@ -79,6 +80,7 @@ ready.then(() => (loaded.value = true))
 const idle = (f: () => void) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 2500))
 ready.then(() => setTimeout(() => idle(() => loaders.forEach(l => l().catch(() => {}))), 1500))
 const current = computed(() => route.tab)
+const BASE = import.meta.env.BASE_URL
 </script>
 <template>
   <div class="max-w-6xl mx-auto px-3 sm:px-6 pb-24 sm:pb-10">
@@ -89,6 +91,15 @@ const current = computed(() => route.tab)
       </a>
       <span v-if="isUA" class="text-caption font-bold px-1.5 py-0.5 rounded bg-brand-500/15 text-brand-700 dark:text-brand-400" v-tooltip.bottom="$t('Ukrainian word lists')">UA</span>
       <div class="flex-1"></div>
+      <a
+        :href="BASE + 'lab3d/'"
+        class="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-semibold bg-brand-500/15 text-brand-700 dark:text-brand-400 hover:bg-brand-500/25 focus-visible:outline-2 focus-visible:outline-brand-500"
+        v-tooltip.bottom="$t('Experimental 3D views')"
+        data-lab3d
+      >
+        <Box class="size-4" />
+        <span>{{ $t('3D lab') }}</span>
+      </a>
       <UiButton
         variant="ghost"
         :icon="isDark ? Sun : Moon"

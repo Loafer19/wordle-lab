@@ -53,6 +53,8 @@ const UA: Record<string, string> = {
   Custom: 'Власна',
   Daily: 'Щоденне',
   'Dark theme': 'Темна тема',
+  '3D lab': '3D-лаб',
+  'Experimental 3D views': 'Експериментальні 3D-візуалізації',
   'Decision paths': 'Шляхи рішень',
   Delete: 'Видалити',
   'Demo finished: solved in {n} guesses. Press Reset to start your own game.': 'Демо завершено: розв’язано за {n} спроб. Натисніть «Скинути», щоб почати власну гру.',

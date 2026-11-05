@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Wordle Lab · 3D experiments</title>
+    <style>
+    html,
+    body {
+      margin: 0;
+      height: 100%;
+      background: #0b0f17;
+      color: #dfe6f3;
+      font:
+        14px system-ui,
+        sans-serif;
+      overflow: hidden;
+    }
+    #nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      display: flex;
+      gap: 6px;
+      padding: 10px;
+      z-index: 2;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    #nav a {
+      color: #dfe6f3;
+      text-decoration: none;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: #1a2233;
+    }
+    #nav a.on {
+      background: #538d4e;
+    }
+    #nav .t {
+      font-weight: 700;
+      margin-right: 8px;
+    }
+    #panel {
+      position: fixed;
+      left: 10px;
+      bottom: 10px;
+      max-width: 420px;
+      background: #111827cc;
+      padding: 10px 12px;
+      border-radius: 10px;
+      z-index: 2;
+    }
+    #panel input,
+    #panel select {
+      background: #1a2233;
+      color: #fff;
+      border: 1px solid #334;
+      border-radius: 6px;
+      padding: 4px 6px;
+    }
+    #tip {
+      position: fixed;
+      pointer-events: none;
+      background: #000c;
+      padding: 4px 8px;
+      border-radius: 6px;
+      z-index: 3;
+      display: none;
+      white-space: pre;
+    }
+    canvas {
+      display: block;
+    }
+    </style>
+  </head>
+  <body>
+    <div id="nav"><span class="t">Wordle Lab 3D</span></div>
+    <div id="panel"></div>
+    <div id="tip"></div>
+    <script type="module" src="./main.ts"></script>
+  </body>
+</html>
