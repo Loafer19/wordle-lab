@@ -116,6 +116,7 @@ function fresh(cam: [number, number, number], target: [number, number, number] =
   tick = null
   pickables = []
   hover = null
+  onClick = null
   panel.innerHTML = ''
 }
 function label(text: string, size = 8, color = '#fff') {
@@ -435,12 +436,383 @@ function viewLandscape() {
   }
 }
 
+// ---------- shared extras ----------
+let onClick: ((o: THREE.Intersection) => void) | null = null
+addEventListener('click', e => {
+  if (!onClick || (e.target as HTMLElement).tagName !== 'CANVAS') return
+  mouse.set((e.clientX / innerWidth) * 2 - 1, -(e.clientY / innerHeight) * 2 + 1)
+  ray.setFromCamera(mouse, camera)
+  const hit = ray.intersectObjects(pickables, false)[0]
+  if (hit) onClick(hit)
+})
+const SIM_IDS = ['optimal', 'entropy-all', 'minimax-all', 'expsize-all', 'singleton-all', 'staged-adaptive', 'entropy-cand', 'freqbal-cand', 'freqpos-cand', 'freq-cand', 'random']
+const simCache = new Map<string, Promise<number[] | null>>()
+const sim = (id: string) => {
+  if (!simCache.has(id))
+    simCache.set(
+      id,
+      fetch(`${BASE}sim/${id}.json`)
+        .then(r => r.json())
+        .then(j => j.guesses as number[])
+        .catch(() => null)
+    )
+  return simCache.get(id)!
+}
+const opts = (sel: string) => SIM_IDS.map(i => `<option${i === sel ? ' selected' : ''}>${i}</option>`).join('')
+const $ = <T extends HTMLElement = HTMLInputElement>(id: string) => document.getElementById(id) as T
+const parseFb = (v: string) => {
+  const out: [string, number][] = []
+  for (const m of v.toLowerCase().matchAll(/([a-z]{5})\s+([012]{5})/g)) out.push([m[1], m[2].split('').reduce((s, d, i) => s + +d * 3 ** i, 0)])
+  return out
+}
+const TILE = [0x3a3a3c, 0xc9b458, 0x538d4e]
+
+// ---------- 6. solve path ribbon ----------
+function viewRibbon() {
+  fresh([70, 30, 110], [0, -25, 0])
+  panel.innerHTML = `<b>Solve path ribbon</b> — one game, each guess a layer, max-entropy among candidates<br>Answer <input id="ans" value="knoll" size="6"> opener <input id="op" value="salet" size="6"><br>Step <input id="st" type="range" min="1" max="6" value="6"> <span id="stv"></span><br><small>Glowing tiles = green/yellow, side column = candidates left</small>`
+  let layers: THREE.Group[] = []
+  const build = () => {
+    for (const l of layers) scene.remove(l)
+    layers = []
+    pickables = []
+    const ans = $('ans').value.toLowerCase().trim()
+    let g = $('op').value.toLowerCase().trim()
+    if (ans.length !== 5 || g.length !== 5) return
+    let c = answers
+    const geo = new THREE.BoxGeometry(9, 2, 9)
+    for (let t = 0; t < 10; t++) {
+      const p = feedback(g, ans)
+      const next = c.filter(w => feedback(g, w) === p)
+      const grp = new THREE.Group()
+      grp.position.y = -t * 14
+      digits(p).forEach((d, i) => {
+        const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: TILE[d], emissive: d ? TILE[d] : 0, emissiveIntensity: d ? 0.7 : 0 }))
+        m.position.x = (i - 2) * 11
+        m.userData.info = `#${t + 1} ${g.toUpperCase()} ${emoji(p)}\n${c.length} → ${next.length} left`
+        grp.add(m)
+        pickables.push(m)
+        const l = label(g[i].toUpperCase(), 6)
+        l.position.set((i - 2) * 11, 3, 0)
+        grp.add(l)
+      })
+      const h = Math.max(0.5, Math.log2(next.length + 1) * 3)
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.5, h), new THREE.MeshStandardMaterial({ color: heat(Math.log(next.length + 1) / Math.log(300)) }))
+      col.position.set(36, h / 2 - 1, 0)
+      grp.add(col)
+      const cl = label(String(next.length), 5, '#9ab')
+      cl.position.set(36, h + 3, 0)
+      grp.add(cl)
+      scene.add(grp)
+      layers.push(grp)
+      if (p === 242) break
+      c = next
+      g = bestGuess(c)
+    }
+    $('st').max = String(layers.length)
+    $('st').value = String(layers.length)
+    scrub()
+  }
+  const scrub = () => {
+    const n = +$('st').value
+    $('stv').textContent = `${n} / ${layers.length}`
+    layers.forEach((l, i) => (l.visible = i < n))
+  }
+  hover = h => h.object.userData.info ?? null
+  $('ans').addEventListener('change', build)
+  $('op').addEventListener('change', build)
+  $('st').addEventListener('input', scrub)
+  let t0 = 0
+  tick = t => {
+    if (!t0) t0 = t
+    layers.forEach((l, i) => (l.rotation.y = Math.sin(t / 1500 + i * 0.5) * 0.15))
+  }
+  build()
+}
+
+// ---------- 7. strategy compare ----------
+function viewCompare() {
+  fresh([0, 260, 330])
+  panel.innerHTML = `<b>Strategy compare</b> — every answer on a spiral, A bar vs B bar<br>A <select id="sa">${opts('optimal')}</select> B <select id="sb">${opts('freqbal-cand')}</select><br><small>Bright = B worse, blue = B better, dim = same</small><div id="cmp"></div>`
+  let mesh: THREE.InstancedMesh | null = null
+  const build = async () => {
+    const [a, b] = await Promise.all([sim($('sa' as never).value), sim($('sb' as never).value)])
+    if (!a || !b) return
+    if (mesh) scene.remove(mesh)
+    const N = answers.length
+    mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1.6, 1, 1.6), new THREE.MeshStandardMaterial(), N * 2)
+    const m4 = new THREE.Matrix4()
+    let worse = 0,
+      better = 0
+    for (let i = 0; i < N; i++) {
+      const ang = i * 2.39996,
+        r = 3 * Math.sqrt(i)
+      const x = Math.cos(ang) * r,
+        z = Math.sin(ang) * r
+      const d = b[i] - a[i]
+      if (d > 0) worse++
+      if (d < 0) better++
+      ;[a[i], b[i]].forEach((g, k) => {
+        const h = g * 5
+        m4.makeScale(1, h, 1).setPosition(x + (k ? 0.9 : -0.9), h / 2, z)
+        mesh!.setMatrixAt(i * 2 + k, m4)
+        const c = d === 0 ? new THREE.Color(k ? 0x444c5c : 0x2a3140) : d > 0 ? new THREE.Color(k ? 0xff4455 : 0x664444) : new THREE.Color(k ? 0x44aaff : 0x334466)
+        mesh!.setColorAt(i * 2 + k, c)
+      })
+    }
+    scene.add(mesh)
+    pickables = [mesh]
+    $('cmp').textContent = `B worse on ${worse}, better on ${better}, same on ${N - worse - better}`
+    hover = h => {
+      const i = h.instanceId! >> 1
+      return `${answers[i].toUpperCase()}\nA ${a[i]} · B ${b[i]}`
+    }
+  }
+  $('sa').addEventListener('change', build)
+  $('sb').addEventListener('change', build)
+  build()
+}
+
+// ---------- 8. word clusters ----------
+function viewClusters() {
+  fresh([0, 0, 260])
+  const REF = ['salet', 'crony', 'dumpy', 'whisk', 'fight', 'bavin', 'glyph', 'zonal']
+  panel.innerHTML = `<b>Word clusters</b> — each answer described by its feedback against ${REF.length} probe words, projected to 3D, k-means colours<br><small>Click a point to list its cluster</small><div id="cl" style="max-height:140px;overflow:auto;margin-top:6px"></div>`
+  const N = answers.length,
+    D = REF.length * 5
+  const X = answers.map(w => REF.flatMap(r => digits(feedback(r, w))))
+  let s = 7
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647) * 2 - 1
+  const R = [0, 1, 2].map(() => Array.from({ length: D }, rnd))
+  const P = X.map(v => R.map(r => v.reduce((a, x, i) => a + x * r[i], 0) * 9))
+  const K = 24
+  let C = Array.from({ length: K }, (_, k) => [...P[(k * 97) % N]])
+  const lab = new Array(N).fill(0)
+  for (let it = 0; it < 15; it++) {
+    for (let i = 0; i < N; i++) {
+      let bk = 0,
+        bd = Infinity
+      for (let k = 0; k < K; k++) {
+        const d = (P[i][0] - C[k][0]) ** 2 + (P[i][1] - C[k][1]) ** 2 + (P[i][2] - C[k][2]) ** 2
+        if (d < bd) {
+          bd = d
+          bk = k
+        }
+      }
+      lab[i] = bk
+    }
+    C = C.map((c, k) => {
+      const m = P.filter((_, i) => lab[i] === k)
+      return m.length ? [0, 1, 2].map(d => m.reduce((a, p) => a + p[d], 0) / m.length) : c
+    })
+  }
+  const cen = [0, 1, 2].map(d => P.reduce((a, p) => a + p[d], 0) / N)
+  const pos = new Float32Array(N * 3),
+    col = new Float32Array(N * 3)
+  P.forEach((p, i) => {
+    pos.set([p[0] - cen[0], p[1] - cen[1], p[2] - cen[2]], i * 3)
+    const c = new THREE.Color().setHSL(lab[i] / K, 0.75, 0.6)
+    col.set([c.r, c.g, c.b], i * 3)
+  })
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  const pts = new THREE.Points(g, new THREE.PointsMaterial({ size: 3.5, vertexColors: true }))
+  scene.add(pts)
+  pickables = [pts]
+  ray.params.Points = { threshold: 2.5 }
+  hover = h => `${answers[h.index!].toUpperCase()} · cluster ${lab[h.index!] + 1}`
+  onClick = h => {
+    const k = lab[h.index!]
+    const ws = answers.filter((_, i) => lab[i] === k)
+    $('cl').innerHTML = `<b>Cluster ${k + 1}</b> · ${ws.length} words<br>${ws.join(' ')}`
+    for (let i = 0; i < N; i++) {
+      const c = new THREE.Color().setHSL(lab[i] / K, 0.75, lab[i] === k ? 0.6 : 0.15)
+      col.set([c.r, c.g, c.b], i * 3)
+    }
+    g.attributes.color.needsUpdate = true
+  }
+  tick = () => (pts.rotation.y += 0.0015)
+}
+
+// ---------- 9. simulation arena ----------
+function viewArena() {
+  fresh([0, 160, 300], [0, 0, 0])
+  panel.innerHTML = `<b>Simulation arena</b> — every answer is a particle; it lands on the ring of its guess count, fails drop into the pit<br>Strategy <select id="sa">${opts('entropy-all')}</select> <button id="go">Replay</button><div id="ar"></div>`
+  for (let g = 1; g <= 6; g++) {
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(g * 22, 0.4, 6, 96), new THREE.MeshBasicMaterial({ color: heat((g - 2) / 4) }))
+    ring.rotation.x = Math.PI / 2
+    scene.add(ring)
+    const l = label(String(g), 8)
+    l.position.set(g * 22, 4, 0)
+    scene.add(l)
+  }
+  const pit = new THREE.Mesh(new THREE.CylinderGeometry(160, 150, 4, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0xff3344, transparent: true, opacity: 0.15, side: THREE.DoubleSide }))
+  pit.position.y = -80
+  scene.add(pit)
+  const N = answers.length
+  const pos = new Float32Array(N * 3),
+    col = new Float32Array(N * 3)
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3))
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3))
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ size: 2.5, vertexColors: true })))
+  let G: number[] = [],
+    start = 0
+  const go = async () => {
+    const g = await sim($('sa' as never).value)
+    if (!g) return
+    G = g
+    start = 0
+    G.forEach((n, i) => {
+      const c = n > 6 ? new THREE.Color(0xff3344) : heat((n - 2) / 4)
+      col.set([c.r, c.g, c.b], i * 3)
+    })
+    geo.attributes.color.needsUpdate = true
+    const d = [0, 0, 0, 0, 0, 0, 0, 0]
+    G.forEach(n => d[Math.min(7, n)]++)
+    $('ar').textContent =
+      d
+        .slice(1, 7)
+        .map((c, i) => `${i + 1}: ${c}`)
+        .join('  ') + `  fail: ${d[7]}`
+  }
+  tick = t => {
+    if (!G.length) return
+    if (!start) start = t
+    const T = (t - start) / 1000
+    for (let i = 0; i < N; i++) {
+      const n = G[i],
+        ang = i * 2.39996,
+        delay = (i % 300) / 300
+      const k = Math.min(1, Math.max(0, (T - delay) / (0.6 * Math.min(n, 7))))
+      const e = 1 - (1 - k) ** 3
+      const r = Math.min(n, 6) * 22 * e
+      let y = Math.sin(e * Math.PI) * 30 * (1 - e * 0.2)
+      if (n > 6 && k >= 1) y = -80 + Math.sin(T * 3 + i) * 2
+      else if (n > 6) y -= e * 60
+      pos.set([Math.cos(ang) * r, y, Math.sin(ang) * r], i * 3)
+    }
+    geo.attributes.position.needsUpdate = true
+  }
+  $('sa').addEventListener('change', go)
+  $('go').addEventListener('click', () => (start = 0))
+  go()
+}
+
+// ---------- 10. keyboard sculpture ----------
+function viewKeyboard() {
+  fresh([0, 130, 140], [0, 10, 0])
+  panel.innerHTML = `<b>Keyboard sculpture</b> — pillar height = how well a letter splits the remaining answers, f·(n−f)<br>Feedback <input id="fb" placeholder="salet 00120, crony 20000" size="26"><br><small>Key colour = known state: green, yellow, gray; others by usefulness</small><div id="kb"></div>`
+  const rows = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm']
+  const keys = new Map<string, THREE.Mesh>()
+  const geo = new THREE.BoxGeometry(8, 1, 8)
+  rows.forEach((r, ri) =>
+    r.split('').forEach((c, ci) => {
+      const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial())
+      m.position.set((ci - r.length / 2) * 10 + ri * 3, 0, (ri - 1) * 11)
+      m.userData.c = c
+      const l = label(c.toUpperCase(), 5)
+      m.userData.l = l
+      scene.add(m, l)
+      keys.set(c, m)
+    })
+  )
+  pickables = [...keys.values()]
+  const target = new Map<string, number>()
+  let cands = answers
+  const apply = () => {
+    const fb = parseFb($('fb').value)
+    cands = answers
+    const state: Record<string, number> = {}
+    for (const [g, p] of fb) {
+      cands = cands.filter(w => feedback(g, w) === p)
+      digits(p).forEach((d, i) => (state[g[i]] = Math.max(state[g[i]] ?? -1, d)))
+    }
+    const n = cands.length || 1
+    let best = ''
+    let bv = -1
+    for (const [c, m] of keys) {
+      const f = cands.filter(w => w.includes(c)).length
+      const v = (f * (n - f)) / ((n * n) / 4)
+      target.set(c, Math.max(0.5, v * 60))
+      m.userData.info = `${c.toUpperCase()}: in ${f} of ${n} answers · split ${(v * 100).toFixed(0)}%`
+      const mat = m.material as THREE.MeshStandardMaterial
+      mat.color = c in state ? new THREE.Color(TILE[state[c]]) : heat(v)
+      mat.emissive = new THREE.Color(c in state && state[c] > 0 ? TILE[state[c]] : 0)
+      mat.emissiveIntensity = 0.4
+      if (!(c in state) && v > bv) {
+        bv = v
+        best = c
+      }
+    }
+    $('kb').textContent = `${cands.length} answers left · most useful new letter: ${best.toUpperCase()}`
+  }
+  hover = h => h.object.userData.info ?? null
+  $('fb').addEventListener('input', apply)
+  apply()
+  tick = () =>
+    keys.forEach((m, c) => {
+      const h = m.scale.y + ((target.get(c) ?? 1) - m.scale.y) * 0.1
+      m.scale.y = h
+      m.position.y = h / 2
+      m.userData.l.position.set(m.position.x, h + 4, m.position.z)
+    })
+}
+
+// ---------- 11. wordle day timeline ----------
+async function viewTimeline() {
+  fresh([0, 120, 360])
+  panel.innerHTML = `<b>Wordle day timeline</b> — the app's daily word for every day since 2021-06-19 on a helix; height = average guesses across strategies<br><small>Line = 30-day rolling difficulty, yellow = today</small>`
+  const all = (await Promise.all(SIM_IDS.filter(i => i !== 'random').map(sim))).filter(Boolean) as number[][]
+  const avg = answers.map((_, a) => all.reduce((s, g) => s + g[a], 0) / all.length)
+  const start = new Date(2021, 5, 19).getTime()
+  const today = Math.floor((Date.now() - start) / 864e5)
+  const D = today + 1
+  const word = (d: number) => (d * 7919) % answers.length
+  const at = (d: number, y: number) => new THREE.Vector3(Math.cos(d * 0.05) * 120, y + (d / D) * 200 - 100, Math.sin(d * 0.05) * 120)
+  const mesh = new THREE.InstancedMesh(new THREE.SphereGeometry(1.4, 8, 6), new THREE.MeshStandardMaterial(), D)
+  const m4 = new THREE.Matrix4()
+  const pts: THREE.Vector3[] = []
+  for (let d = 0; d < D; d++) {
+    const v = avg[word(d)]
+    const p = at(d, (v - 3.5) * 12)
+    m4.makeScale(1, 1, 1).setPosition(p)
+    mesh.setMatrixAt(d, m4)
+    mesh.setColorAt(d, d === today ? new THREE.Color(0xffd400) : heat((v - 3) / 1.5))
+    let s = 0,
+      n = 0
+    for (let k = Math.max(0, d - 15); k < Math.min(D, d + 15); k++) {
+      s += avg[word(k)]
+      n++
+    }
+    pts.push(at(d, (s / n - 3.5) * 12 + 8))
+  }
+  scene.add(mesh)
+  scene.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(pts), new THREE.LineBasicMaterial({ color: 0x88ccff })))
+  const tm = new THREE.Mesh(new THREE.SphereGeometry(4), new THREE.MeshBasicMaterial({ color: 0xffd400 }))
+  tm.position.copy(at(today, (avg[word(today)] - 3.5) * 12))
+  scene.add(tm)
+  pickables = [mesh]
+  hover = h => {
+    const d = h.instanceId!
+    const dt = new Date(start + d * 864e5).toISOString().slice(0, 10)
+    return `${dt} · ${answers[word(d)].toUpperCase()}\navg ${avg[word(d)].toFixed(2)} guesses`
+  }
+}
+
 const VIEWS: Record<string, [string, () => void]> = {
   tree: ['Strategy tree', viewTree],
   graph: ['Word graph', viewGraph],
   skyline: ['Strategy skyline', viewSkyline],
   towers: ['Letter towers', viewTowers],
-  landscape: ['Entropy landscape', viewLandscape]
+  landscape: ['Entropy landscape', viewLandscape],
+  ribbon: ['Solve path', viewRibbon],
+  compare: ['Compare', viewCompare],
+  clusters: ['Clusters', viewClusters],
+  arena: ['Arena', viewArena],
+  keyboard: ['Keyboard', viewKeyboard],
+  timeline: ['Timeline', viewTimeline]
 }
 const nav = document.getElementById('nav')!
 for (const [k, [n]] of Object.entries(VIEWS)) {
