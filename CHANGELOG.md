@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.2] - 2026-12-01
+
+Housekeeping: refreshed README screenshots, a licence note in the footer, a pinned Bun version in CI, and a lighter first load for English users (the Ukrainian dictionary and the workers no longer ship the whole i18n bundle).
+
+### Added
+- **Footer:** the licence pill now notes that the Ukrainian word lists are CC BY-NC-SA 4.0.
+
+### Changed
+- **Ukrainian dictionary is lazy-loaded:** `src/lib/i18n-ua.ts` is a separate chunk that only Ukrainian users download. `src/lib/i18n.ts` awaits it (top-level await) before the app mounts, so there is no flash of English, and it falls back to English if the chunk fails to load. For Ukrainian users `index.html` preloads the chunk in parallel with the app. The PrimeVue Ukrainian locale and the few Ukrainian strings that lived in `labels.ts`, `main.ts` and `AnswerMapView.vue` moved into the dictionary.
+- **Workers no longer carry the dictionary:** a Vite worker plugin swaps `i18n.ts` for the English-only `src/lib/i18n.worker.ts` in worker builds, so no worker imports `i18n-ua` and none uses top-level await. Worker chunks shrink from about 103–114 kB to 8–19 kB.
+- The initial JS for English is now one `app-*.js` chunk (503 kB, 135 kB gzip, 113 kB brotli) instead of 10 files (599 kB, 169 kB gzip, 144 kB brotli). Rolldown is told to keep everything the first paint needs in one chunk, because top-level await would otherwise split it into dozens of tiny files.
+- README screenshots regenerated so they show the current footer, v1.5.2, and all six tabs including Community.
+- CI pins Bun to 1.4.5 instead of `latest`.
+- `biome.json` no longer ignores a `footer-variants` folder that was already removed.
+
+### Notes
+- **Community tab** (Play · Assistant · Learn · Strategies · Explore · Community) shipped on 18 October 2026, after v1.4.2 and before v1.5.0, but was omitted from those release notes. It curates competitive Wordle links, videos and stories, Discord servers, and notable words from the simulations.
+
 ## [1.5.1] - 2026-11-02
 
 Housekeeping: smaller chart chunks, precompressed assets, CI, a code formatter, sturdier e2e, and a slimmer footer (#2).
@@ -178,6 +196,7 @@ Old links keep working: `#tab=solver`/`assist` → Assistant › Help me now, `#
 - Simulation of all 2,315 answers, Compare, the live Tuner, decision Tree, Flow, Patterns, Answer map, Decision paths, Letters, and Openers with a pair heatmap.
 - Playwright tests, Dockerfile and MIT license.
 
+[1.5.2]: https://github.com/Loafer19/wordle-lab/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/Loafer19/wordle-lab/compare/v1.5.0...v1.5.1
 [1.2.0]: https://github.com/Loafer19/wordle-lab/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Loafer19/wordle-lab/compare/v1.0.0...v1.1.0

@@ -279,7 +279,7 @@ const UA: Record<string, string> = {
   'Word meaning': 'Значення слова',
   'Wordle Lab': 'Wordle Lab',
   'Wordle Lab home': 'Wordle Lab — головна',
-  'Wordle Lab · MIT · not affiliated with NYT': 'Wordle Lab · MIT · не пов’язано з NYT',
+  'Wordle Lab · MIT · UA lists CC BY-NC-SA 4.0 · not affiliated with NYT': 'Wordle Lab · MIT · списки слів UA CC BY-NC-SA 4.0 · не пов’язано з NYT',
   'Words still possible': 'Ще можливі слова',
   'Words where the two strategies disagree most': 'Слова, де стратегії розходяться найбільше',
   Worst: 'Найгірше',
@@ -306,7 +306,7 @@ const UA: Record<string, string> = {
   'expected left': 'очікуваний залишок',
   'explore {k} × {s}': 'розвідка {k} × {s}',
   fail: 'провал',
-  'filter: ?ight, s*, *er': 'фільтр: ?ова, с*, *ка',
+  'filter: ?ight, s*, *er': 'фільтр: с*, *ка, ?ора',
   'first word': 'перше слово',
   gap: 'відставання',
   'gap to optimum (guesses)': 'відставання від оптимуму (спроби)',
@@ -803,6 +803,21 @@ const UA: Record<string, string> = {
   'It costs little: with the same opener, Small groups averages {a} guesses against {b} for max entropy on the English list ({o}), and {c} against {d} on the Ukrainian list ({p}).':
     'Втрата мала: з тим самим першим словом «Малі групи» в середньому дають {a} спроби проти {b} у максимуму ентропії на англійському списку ({o}) і {c} проти {d} на українському ({p}).',
   'See the leaderboard': 'Дивитися рейтинг',
-  'Small groups in your head': 'Малі групи в голові'
+  'Small groups in your head': 'Малі групи в голові',
+  ' [hard]': ' [складний]',
+  'Possible answers: {n} common Ukrainian nouns (nominative singular) that can be the secret word, from the VESUM/Kobza nouns ranked by OpenSubtitles frequency.':
+    'Можливі відповіді: {n} поширених українських іменників (називний відмінок однини), які можуть бути загаданим словом — іменники VESUM/Kobza, впорядковані за частотою в OpenSubtitles.',
+  'All valid guesses: {n} five-letter Ukrainian word forms from the Kobza dictionary (based on VESUM / brown-uk), without apostrophes. Rarer words can still give more information.':
+    'Усі допустимі спроби: {n} п’ятилітерних українських словоформ зі словника Kobza (на основі VESUM / brown-uk), без апострофів. Рідкісніші слова теж можуть дати більше інформації.'
+}
+/** PrimeVue component texts in Ukrainian (used by main.ts through i18n.ts). */
+export const PRIME_LOCALE = {
+  emptySearchMessage: 'Нічого не знайдено',
+  emptyMessage: 'Немає варіантів',
+  emptySelectionMessage: 'Нічого не вибрано',
+  selectionMessage: 'вибрано: {0}',
+  searchMessage: 'знайдено: {0}',
+  noFilter: 'Без фільтра',
+  ariaLabel: {}
 }
 export default UA
