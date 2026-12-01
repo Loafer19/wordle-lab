@@ -54,7 +54,7 @@ const presets = isUA ? ['с*', 'к*', '*ка', '*ня', '?ора'] : ['?ight', '
         <StrategyPicker v-model:id="id" v-model:hard="hard" />
         <span class="relative"
           ><Search :size="14" class="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted" />
-          <InputText v-model="q" :placeholder="isUA ? 'фільтр: с*, *ка, ?ора' : 'filter: ?ight, s*, *er'" size="small" class="!pl-8 w-48 max-w-full" /></span
+          <InputText v-model="q" :placeholder="$t('filter: ?ight, s*, *er')" size="small" class="!pl-8 w-48 max-w-full" /></span
         >
         <UiButton v-for="p in presets" :key="p" :label="p" variant="ghost" @click="q = p" />
       </div>
