@@ -279,7 +279,7 @@ const UA: Record<string, string> = {
   'Word meaning': 'Значення слова',
   'Wordle Lab': 'Wordle Lab',
   'Wordle Lab home': 'Wordle Lab — головна',
-  'Wordle Lab · MIT · not affiliated with NYT': 'Wordle Lab · MIT · не пов’язано з NYT',
+  'Wordle Lab · MIT · UA lists CC BY-NC-SA 4.0 · not affiliated with NYT': 'Wordle Lab · MIT · списки слів UA CC BY-NC-SA 4.0 · не пов’язано з NYT',
   'Words still possible': 'Ще можливі слова',
   'Words where the two strategies disagree most': 'Слова, де стратегії розходяться найбільше',
   Worst: 'Найгірше',

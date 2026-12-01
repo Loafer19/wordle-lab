@@ -2,6 +2,21 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [1.5.2] - 2026-12-01
+
+Housekeeping: refreshed README screenshots, a licence note in the footer, and a pinned Bun version in CI.
+
+### Added
+- **Footer:** the licence pill now notes that the Ukrainian word lists are CC BY-NC-SA 4.0.
+
+### Changed
+- README screenshots regenerated so they show the current footer, v1.5.2, and all six tabs including Community.
+- CI pins Bun to 1.4.5 instead of `latest`.
+- `biome.json` no longer ignores a `footer-variants` folder that was already removed.
+
+### Notes
+- **Community tab** (Play · Assistant · Learn · Strategies · Explore · Community) shipped on 18 October 2026, after v1.4.2 and before v1.5.0, but was omitted from those release notes. It curates competitive Wordle links, videos and stories, Discord servers, and notable words from the simulations.
+
 ## [1.5.1] - 2026-11-02
 
 Housekeeping: smaller chart chunks, precompressed assets, CI, a code formatter, sturdier e2e, and a slimmer footer (#2).
@@ -178,6 +193,7 @@ Old links keep working: `#tab=solver`/`assist` → Assistant › Help me now, `#
 - Simulation of all 2,315 answers, Compare, the live Tuner, decision Tree, Flow, Patterns, Answer map, Decision paths, Letters, and Openers with a pair heatmap.
 - Playwright tests, Dockerfile and MIT license.
 
+[1.5.2]: https://github.com/Loafer19/wordle-lab/compare/v1.5.1...v1.5.2
 [1.5.1]: https://github.com/Loafer19/wordle-lab/compare/v1.5.0...v1.5.1
 [1.2.0]: https://github.com/Loafer19/wordle-lab/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Loafer19/wordle-lab/compare/v1.0.0...v1.1.0

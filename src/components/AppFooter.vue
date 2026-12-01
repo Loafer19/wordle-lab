@@ -14,7 +14,9 @@ const pill = 'inline-flex items-center gap-1.5 h-8 px-3 rounded-full border bord
 <template>
   <footer class="mt-10 pt-6 border-t border-line flex flex-wrap items-center justify-between gap-3 text-caption text-muted" data-footer>
     <span class="flex flex-wrap items-center gap-2" data-footer-left>
-      <span class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface"><Scale :size="13" />{{ $t('Wordle Lab · MIT · not affiliated with NYT') }}</span>
+      <span class="inline-flex items-center gap-1.5 h-8 px-3 rounded-full border border-line bg-surface"
+        ><Scale :size="13" />{{ $t('Wordle Lab · MIT · UA lists CC BY-NC-SA 4.0 · not affiliated with NYT') }}</span
+      >
       <a :href="authorUrl" target="_blank" rel="noopener" :class="pill"><Send :size="13" class="text-brand" />{{ $t('Made by @Loafer19') }}</a>
     </span>
     <span class="flex flex-wrap items-center gap-2" data-footer-right>
